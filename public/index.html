@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sistema ERP - Gestión Empresarial</title>
+  <style>
+    :root {
+      --sidebar-bg: #111827; --sidebar-hover: #374151; --sidebar-text: #e5e7eb; --sidebar-active: #2563eb;
+      --bg-color: #f3f4f6; --card-bg: #ffffff; --text-main: #1f2937; --text-muted: #6b7280;
+      --border-color: #e5e7eb; --primary: #2563eb; --primary-hover: #1d4ed8;
+      --success: #059669; --warning: #d97706; --danger: #dc2626; --console-bg: #1f2937; --console-text: #10b981;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: var(--bg-color); color: var(--text-main); display: flex; height: 100vh; overflow: hidden; }
+
+    /* Layout */
+    .sidebar { width: 260px; background-color: var(--sidebar-bg); display: flex; flex-direction: column; border-right: 1px solid #1f2937; }
+    .sidebar-header { padding: 25px 20px; font-size: 1.2rem; font-weight: 700; color: #ffffff; letter-spacing: 0.05em; border-bottom: 1px solid #374151; margin-bottom: 10px; }
+    .nav-btn { background: transparent; border: none; color: var(--sidebar-text); padding: 15px 20px; text-align: left; font-size: 0.95rem; font-weight: 500; cursor: pointer; transition: all 0.2s ease; border-left: 4px solid transparent; }
+    .nav-btn:hover { background-color: var(--sidebar-hover); color: #ffffff; }
+    .nav-btn.active { background-color: #1e3a8a; color: #ffffff; border-left: 4px solid var(--sidebar-active); }
+    .main-content { flex: 1; padding: 40px; overflow-y: auto; }
+
+    /* Pestañas */
+    .tab-pane { display: none; opacity: 0; }
+    .tab-pane.active { display: block; animation: fadeInSlide 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+    @keyframes fadeInSlide { 0% { opacity: 0; transform: translateY(10px); } 100% { opacity: 1; transform: translateY(0); } }
+
+    /* UI Elements */
+    h2 { font-size: 1.5rem; font-weight: 600; margin-bottom: 25px; color: var(--text-main); }
+    h3 { font-size: 1.1rem; font-weight: 600; margin-bottom: 15px; border-bottom: 1px solid var(--border-color); padding-bottom: 10px; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px; }
+    .panel { background-color: var(--card-bg); padding: 25px; border-radius: 8px; border: 1px solid var(--border-color); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05); margin-bottom: 20px; }
+    
+    input, select { width: 100%; padding: 10px 12px; margin-bottom: 15px; font-size: 0.95rem; border: 1px solid var(--border-color); border-radius: 6px; background-color: #f9fafb; transition: border-color 0.2s; }
+    input:focus, select:focus { outline: none; border-color: var(--primary); background-color: #ffffff; }
+
+    button.action-btn { padding: 10px 18px; font-size: 0.95rem; font-weight: 500; border: none; border-radius: 6px; cursor: pointer; color: white; transition: all 0.2s; }
+    button.action-btn:hover { transform: translateY(-1px); box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); }
+    
+    .btn-sm { padding: 6px 10px; font-size: 0.85rem; margin-right: 5px; }
+    .btn-blue { background-color: var(--primary); }
+    .btn-green { background-color: var(--success); }
+    .btn-orange { background-color: var(--warning); }
+    .btn-red { background-color: var(--danger); }
+    .btn-dark { background-color: #4b5563; }
+    .btn-cancel { background-color: #9ca3af; color: white; display: none; }
+
+    /* Tablas */
+    .table-container { overflow-x: auto; margin-top: 10px; }
+    table { width: 100%; border-collapse: collapse; text-align: left; font-size: 0.95rem; }
+    th { background-color: #f9fafb; padding: 12px 15px; font-weight: 600; color: var(--text-muted); border-bottom: 2px solid var(--border-color); }
+    td { padding: 12px 15px; border-bottom: 1px solid var(--border-color); color: var(--text-main); }
+    tr:hover { background-color: #f9fafb; }
+    .badge-critical { color: var(--danger); font-weight: 700; }
+    
+    pre { background-color: var(--console-bg); color: var(--console-text); padding: 20px; border-radius: 6px; font-family: monospace; font-size: 0.9rem; min-height: 250px; overflow-x: auto; }
+  </style>
+</head>
+<body>
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-header">Gestión ERP</div>
+    <button class="nav-btn active" onclick="switchTab('vista-productos')">Inventario de Productos</button>
+    <button class="nav-btn" onclick="switchTab('vista-clientes')">Directorio de Clientes</button>
+    <button class="nav-btn" onclick="switchTab('vista-pedidos')">Punto de Venta</button>
+    <button class="nav-btn" onclick="switchTab('vista-analisis')">Análisis y Consultas</button>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main-content">
+
+    <!-- PRODUCTOS -->
+    <section id="vista-productos" class="tab-pane active">
+      <h2>Inventario de Productos</h2>
+      <div class="panel">
+        <h3 id="form-title-prod">Registrar Nuevo Producto</h3>
+        <input type="hidden" id="p-id">
+        <div class="grid" style="grid-template-columns: 2fr 1fr 1fr; margin-bottom: 0;">
+          <input type="text" id="p-nom" placeholder="Nombre del producto">
+          <input type="number" id="p-pre" placeholder="Precio unitario">
+          <input type="number" id="p-stk" placeholder="Stock inicial">
+        </div>
+        <button class="action-btn btn-green" id="btn-save-prod" onclick="guardarProducto()">Guardar Producto</button>
+        <button class="action-btn btn-cancel" id="btn-cancel-prod" onclick="cancelarEdicionProd()">Cancelar Edición</button>
+      </div>
+
+      <div class="panel">
+        <h3>Listado Actual del Inventario</h3>
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr><th>Nombre</th><th>Precio</th><th>Stock</th><th>Acciones</th></tr>
+            </thead>
+            <tbody id="tabla-productos"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- CLIENTES -->
+    <section id="vista-clientes" class="tab-pane">
+      <h2>Directorio de Clientes</h2>
+      <div class="panel">
+        <h3 id="form-title-cli">Registrar Nuevo Cliente</h3>
+        <input type="hidden" id="c-id">
+        <div class="grid" style="margin-bottom: 0;">
+          <input type="text" id="c-nom" placeholder="Nombre completo">
+          <input type="email" id="c-cor" placeholder="Correo electrónico corporativo">
+          <input type="text" id="c-ciu" placeholder="Ciudad">
+          <input type="number" id="c-eda" placeholder="Edad">
+        </div>
+        <button class="action-btn btn-blue" id="btn-save-cli" onclick="guardarCliente()">Guardar Cliente</button>
+        <button class="action-btn btn-cancel" id="btn-cancel-cli" onclick="cancelarEdicionCli()">Cancelar Edición</button>
+      </div>
+
+      <div class="panel">
+        <h3>Listado General de Clientes</h3>
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr><th>Nombre</th><th>Correo</th><th>Ciudad</th><th>Edad</th><th>Acciones</th></tr>
+            </thead>
+            <tbody id="tabla-clientes"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- PUNTO DE VENTA -->
+    <section id="vista-pedidos" class="tab-pane">
+      <h2>Punto de Venta / Control de Stock</h2>
+      <div class="panel" style="border-top: 4px solid var(--warning);">
+        <h3>Registrar Transacción Comercial</h3>
+        <select id="ped-cli"><option value="">Cargando...</option></select>
+        <div class="grid" style="grid-template-columns: 2fr 1fr; margin-bottom: 0;">
+          <select id="ped-prod"><option value="">Cargando...</option></select>
+          <input type="number" id="ped-cant" placeholder="Cantidad a descontar" value="1">
+        </div>
+        <button class="action-btn btn-orange" onclick="registrarPedido()">Confirmar Compra</button>
+        <pre id="consola-ventas" style="margin-top: 20px; min-height: 80px; padding: 15px;">Esperando registro de venta...</pre>
+      </div>
+    </section>
+
+    <!-- ANÁLISIS -->
+    <section id="vista-analisis" class="tab-pane">
+      <h2>Centro de Análisis y Consultas de Negocio</h2>
+      <div class="grid" style="grid-template-columns: 1fr 1fr;">
+        <div>
+          <div class="panel">
+            <h3>Filtros Estratégicos</h3>
+            <button class="action-btn btn-dark" style="width: 100%; margin-bottom: 10px;" onclick="verStockCritico()">Stock Crítico (< 5)</button>
+            <button class="action-btn btn-dark" style="width: 100%;" onclick="verClientesFrecuentes()">Clientes Frecuentes (>= 2 pedidos)</button>
+          </div>
+          <div class="panel">
+            <h3>Segmentación Geográfica</h3>
+            <div style="display: flex; gap: 10px;">
+              <input type="text" id="q-ciudad" placeholder="Ciudad (Ej. Lima)" style="margin-bottom: 0;">
+              <button class="action-btn btn-blue" onclick="verPedidosCiudad()">Buscar</button>
+            </div>
+          </div>
+          <div class="panel">
+            <h3>Análisis Financiero</h3>
+            <select id="q-ticket-cli" style="margin-bottom: 10px;"></select>
+            <button class="action-btn btn-green" style="width: 100%;" onclick="verTicketPromedio()">Calcular Ticket Promedio</button>
+          </div>
+          <div class="panel" style="border: 1px solid var(--danger);">
+            <h3 style="color: var(--danger); border-bottom-color: var(--danger);">Mantenimiento Masivo</h3>
+            <button class="action-btn btn-red" style="width: 100%;" onclick="migrarArequipaLima()">Migrar Arequipa a Lima</button>
+          </div>
+        </div>
+        <div>
+          <div class="panel" style="padding: 0; border: none; background: transparent; height: 100%;">
+            <pre id="consola-analisis" style="height: 100%;">Esperando consultas...</pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    cargarTodoElData();
+
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-pane').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.nav-btn').forEach(el => el.classList.remove('active'));
+      document.getElementById(tabId).classList.add('active');
+      event.currentTarget.classList.add('active');
+      cargarTodoElData();
+    }
+
+    function logTo(consoleId, data) {
+      document.getElementById(consoleId).innerText = JSON.stringify(data, null, 2);
+    }
+
+    async function cargarTodoElData() {
+      try {
+        const resCli = await fetch('/api/clientes');
+        const clientes = await resCli.json();
+        
+        const resPro = await fetch('/api/productos');
+        const productos = await resPro.json();
+
+        // 1. Llenar Clientes + CRUD
+        let tbodyClientes = '';
+        clientes.forEach(c => {
+          tbodyClientes += `<tr>
+            <td>${c.nombre}</td><td>${c.correo}</td><td>${c.ciudad}</td><td>${c.edad}</td>
+            <td>
+              <button class="action-btn btn-blue btn-sm" onclick="editarCliente('${c._id}', '${c.nombre}', '${c.correo}', '${c.ciudad}', ${c.edad})">Editar</button>
+              <button class="action-btn btn-red btn-sm" onclick="eliminarCliente('${c._id}')">Borrar</button>
+            </td>
+          </tr>`;
+        });
+        document.getElementById('tabla-clientes').innerHTML = tbodyClientes;
+
+        // 2. Llenar Productos + CRUD
+        let tbodyProductos = '';
+        productos.forEach(p => {
+          const stockClass = p.stock < 5 ? 'badge-critical' : '';
+          tbodyProductos += `<tr>
+            <td>${p.nombre}</td><td>S/ ${p.precio}</td><td class="${stockClass}">${p.stock}</td>
+            <td>
+              <button class="action-btn btn-blue btn-sm" onclick="editarProducto('${p._id}', '${p.nombre}', ${p.precio}, ${p.stock})">Editar</button>
+              <button class="action-btn btn-red btn-sm" onclick="eliminarProducto('${p._id}')">Borrar</button>
+            </td>
+          </tr>`;
+        });
+        document.getElementById('tabla-productos').innerHTML = tbodyProductos;
+
+        // 3. Llenar Selectores
+        let htmlCli = '<option value="">-- Seleccione un Cliente --</option>';
+        clientes.forEach(c => htmlCli += `<option value="${c._id}">${c.nombre} (${c.ciudad})</option>`);
+        document.getElementById('ped-cli').innerHTML = htmlCli;
+        document.getElementById('q-ticket-cli').innerHTML = htmlCli;
+
+        let htmlPro = '<option value="">-- Seleccione un Producto --</option>';
+        productos.forEach(p => htmlPro += `<option value="${p.nombre}">${p.nombre} (Stock: ${p.stock})</option>`);
+        document.getElementById('ped-prod').innerHTML = htmlPro;
+
+      } catch (error) {
+        console.error("Error cargando base de datos");
+      }
+    }
+
+    // ================= CRUD: PRODUCTOS =================
+    async function guardarProducto() {
+      const id = document.getElementById('p-id').value;
+      const nombre = document.getElementById('p-nom').value;
+      const precio = document.getElementById('p-pre').value;
+      const stock = document.getElementById('p-stk').value;
+      
+      if(!nombre || !precio || !stock) return alert("Complete los campos del producto.");
+
+      const url = id ? `/api/productos/${id}` : '/api/productos';
+      const method = id ? 'PUT' : 'POST';
+
+      await fetch(url, {
+        method: method, headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ nombre, precio, stock })
+      });
+      
+      cancelarEdicionProd();
+      cargarTodoElData();
+    }
+
+    function editarProducto(id, nombre, precio, stock) {
+      document.getElementById('p-id').value = id;
+      document.getElementById('p-nom').value = nombre;
+      document.getElementById('p-pre').value = precio;
+      document.getElementById('p-stk').value = stock;
+      
+      document.getElementById('form-title-prod').innerText = "Actualizar Producto";
+      document.getElementById('btn-save-prod').innerText = "Guardar Cambios";
+      document.getElementById('btn-cancel-prod').style.display = "inline-block";
+    }
+
+    function cancelarEdicionProd() {
+      document.getElementById('p-id').value = '';
+      document.getElementById('p-nom').value = '';
+      document.getElementById('p-pre').value = '';
+      document.getElementById('p-stk').value = '';
+      document.getElementById('form-title-prod').innerText = "Registrar Nuevo Producto";
+      document.getElementById('btn-save-prod').innerText = "Guardar Producto";
+      document.getElementById('btn-cancel-prod').style.display = "none";
+    }
+
+    async function eliminarProducto(id) {
+      if(confirm("¿Eliminar este producto permanentemente?")) {
+        await fetch(`/api/productos/${id}`, { method: 'DELETE' });
+        cargarTodoElData();
+      }
+    }
+
+    // ================= CRUD: CLIENTES =================
+    async function guardarCliente() {
+      const id = document.getElementById('c-id').value;
+      const nombre = document.getElementById('c-nom').value;
+      const correo = document.getElementById('c-cor').value;
+      const ciudad = document.getElementById('c-ciu').value;
+      const edad = document.getElementById('c-eda').value;
+      
+      if(!nombre || !correo || !ciudad || !edad) return alert("Complete los campos del cliente.");
+
+      const url = id ? `/api/clientes/${id}` : '/api/clientes';
+      const method = id ? 'PUT' : 'POST';
+
+      await fetch(url, {
+        method: method, headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ nombre, correo, ciudad, edad })
+      });
+      
+      cancelarEdicionCli();
+      cargarTodoElData();
+    }
+
+    function editarCliente(id, nombre, correo, ciudad, edad) {
+      document.getElementById('c-id').value = id;
+      document.getElementById('c-nom').value = nombre;
+      document.getElementById('c-cor').value = correo;
+      document.getElementById('c-ciu').value = ciudad;
+      document.getElementById('c-eda').value = edad;
+      
+      document.getElementById('form-title-cli').innerText = "Actualizar Cliente";
+      document.getElementById('btn-save-cli').innerText = "Guardar Cambios";
+      document.getElementById('btn-cancel-cli').style.display = "inline-block";
+    }
+
+    function cancelarEdicionCli() {
+      document.getElementById('c-id').value = '';
+      document.getElementById('c-nom').value = '';
+      document.getElementById('c-cor').value = '';
+      document.getElementById('c-ciu').value = '';
+      document.getElementById('c-eda').value = '';
+      document.getElementById('form-title-cli').innerText = "Registrar Nuevo Cliente";
+      document.getElementById('btn-save-cli').innerText = "Guardar Cliente";
+      document.getElementById('btn-cancel-cli').style.display = "none";
+    }
+
+    async function eliminarCliente(id) {
+      if(confirm("¿Eliminar este cliente permanentemente?")) {
+        await fetch(`/api/clientes/${id}`, { method: 'DELETE' });
+        cargarTodoElData();
+      }
+    }
+
+    // ================= LÓGICA DE NEGOCIO =================
+    async function registrarPedido() {
+      const idCliente = document.getElementById('ped-cli').value;
+      const nombreProducto = document.getElementById('ped-prod').value;
+      const cantidad = document.getElementById('ped-cant').value;
+      
+      if(!idCliente || !nombreProducto || !cantidad) return alert("Faltan datos de la venta.");
+
+      const res = await fetch('/api/pedidos', {
+        method: 'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ idCliente, nombreProducto, cantidad })
+      });
+      logTo('consola-ventas', await res.json());
+      cargarTodoElData(); 
+    }
+
+    async function verStockCritico() {
+      const res = await fetch('/api/consultas/stock-critico'); logTo('consola-analisis', await res.json());
+    }
+    async function verClientesFrecuentes() {
+      const res = await fetch('/api/consultas/clientes-frecuentes'); logTo('consola-analisis', await res.json());
+    }
+    async function verPedidosCiudad() {
+      const ciudad = document.getElementById('q-ciudad').value;
+      if(!ciudad) return alert("Ingrese ciudad.");
+      const res = await fetch(`/api/consultas/pedidos-ciudad/${ciudad}`); logTo('consola-analisis', await res.json());
+    }
+    async function verTicketPromedio() {
+      const id = document.getElementById('q-ticket-cli').value;
+      if(!id) return alert("Seleccione cliente.");
+      const res = await fetch(`/api/consultas/ticket-promedio/${id}`); logTo('consola-analisis', await res.json());
+    }
+    async function migrarArequipaLima() {
+      if(confirm("¿Migrar Arequipa a Lima masivamente?")) {
+        const res = await fetch('/api/clientes/migrar-ciudad', { method: 'PUT' });
+        logTo('consola-analisis', await res.json());
+        cargarTodoElData();
+      }
+    }
+  </script>
+</body>
+</html>
